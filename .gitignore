@@ -5,3 +5,6 @@ coverage.out
 .env.*
 !.env.example
 *.token
+trivy-results.sarif
+sbom.spdx.json
+.goreleaser/

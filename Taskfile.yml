@@ -1,16 +1,21 @@
 version: '3'
 
 vars:
-  BINARY_NAME: devops-mcp
+  BINARY_NAME: argocd-mcp-go
+  LEGACY_BINARY_NAME: devops-mcp
   DIST_DIR: dist
   VERSION:
     sh: git describe --tags --always --dirty 2>/dev/null || echo dev
   GIT_COMMIT:
     sh: git rev-parse --short HEAD 2>/dev/null || echo unknown
+  BUILD_DATE:
+    sh: date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo unknown
   LDFLAGS: >-
     -s -w
     -X github.com/vinaycharlie01/argocd-mcp-go/pkg/version.Version={{.VERSION}}
     -X github.com/vinaycharlie01/argocd-mcp-go/pkg/version.GitCommit={{.GIT_COMMIT}}
+    -X github.com/vinaycharlie01/argocd-mcp-go/pkg/version.Commit={{.GIT_COMMIT}}
+    -X github.com/vinaycharlie01/argocd-mcp-go/pkg/version.BuildDate={{.BUILD_DATE}}
 
 tasks:
   default:
@@ -24,6 +29,7 @@ tasks:
     cmds:
       - mkdir -p {{.DIST_DIR}}
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o {{.DIST_DIR}}/{{.BINARY_NAME}} ./cmd/server
+      - cp {{.DIST_DIR}}/{{.BINARY_NAME}} {{.DIST_DIR}}/{{.LEGACY_BINARY_NAME}}
 
   build-linux:
     desc: Cross-compile linux/amd64 and linux/arm64 binaries
@@ -31,6 +37,8 @@ tasks:
       - mkdir -p {{.DIST_DIR}}/linux_amd64 {{.DIST_DIR}}/linux_arm64
       - CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "{{.LDFLAGS}}" -o {{.DIST_DIR}}/linux_amd64/{{.BINARY_NAME}} ./cmd/server
       - CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "{{.LDFLAGS}}" -o {{.DIST_DIR}}/linux_arm64/{{.BINARY_NAME}} ./cmd/server
+      - cp {{.DIST_DIR}}/linux_amd64/{{.BINARY_NAME}} {{.DIST_DIR}}/linux_amd64/{{.LEGACY_BINARY_NAME}}
+      - cp {{.DIST_DIR}}/linux_arm64/{{.BINARY_NAME}} {{.DIST_DIR}}/linux_arm64/{{.LEGACY_BINARY_NAME}}
 
   run:
     desc: Run over stdio (reads ARGOCD_* from the environment or .env)
@@ -65,6 +73,11 @@ tasks:
     cmds:
       - go test -coverprofile=coverage.out -timeout=120s ./...
 
+  bench:
+    desc: Run benchmarks
+    cmds:
+      - go test -bench=. -benchmem -timeout=120s ./...
+
   vet:
     desc: Run go vet
     cmds:
@@ -75,10 +88,25 @@ tasks:
     cmds:
       - golangci-lint run --timeout=10m ./...
 
+  govulncheck:
+    desc: Run vulnerability check
+    cmds:
+      - govulncheck ./...
+
   docker:
     desc: Build the container image
     cmds:
       - docker build -t devops-mcp:{{.VERSION}} --build-arg VERSION={{.VERSION}} --build-arg GIT_COMMIT={{.GIT_COMMIT}} .
+
+  release:
+    desc: Create a GitHub release via goreleaser
+    cmds:
+      - goreleaser release --clean
+
+  snapshot:
+    desc: Create a local snapshot build via goreleaser
+    cmds:
+      - goreleaser release --snapshot --clean
 
   clean:
     desc: Remove build artifacts

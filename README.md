@@ -1,8 +1,50 @@
 # argocd-mcp-go
 
+[![CI](https://github.com/vinaycharlie01/argocd-mcp-go/actions/workflows/ci.yml/badge.svg)](https://github.com/vinaycharlie01/argocd-mcp-go/actions/workflows/ci.yml)
+[![Go Version](https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat&logo=go)](https://golang.org)
+[![MCP Protocol](https://img.shields.io/badge/MCP-Compatible-blue?style=flat)](https://modelcontextprotocol.io)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 A read-only [MCP](https://modelcontextprotocol.io) server, written in Go, that lets AI clients such as Claude Desktop and VS Code inspect **Argo CD**. Every call runs with **your own Argo CD credentials**, so Argo CD's RBAC decides what you can see.
 
 Jenkins support will be added to the same server as a second, independent integration.
+
+## Installation
+
+### Homebrew (macOS / Linux)
+
+```bash
+brew install vinaycharlie01/tap/argocd-mcp-go
+```
+
+### Download a binary
+
+Pre-built binaries for Linux, macOS and Windows (amd64 / arm64) are published with every [GitHub release](https://github.com/vinaycharlie01/argocd-mcp-go/releases).
+
+```bash
+# Example: download the latest release for macOS arm64
+curl -LO https://github.com/vinaycharlie01/argocd-mcp-go/releases/latest/download/argocd-mcp-go_darwin_arm64.tar.gz
+tar xzf argocd-mcp-go_darwin_arm64.tar.gz
+sudo mv argocd-mcp-go /usr/local/bin/
+```
+
+### Docker
+
+```bash
+docker pull ghcr.io/vinaycharlie01/argocd-mcp-go:latest
+```
+
+### Build from source
+
+Requires Go 1.27+ and [Task](https://taskfile.dev).
+
+```bash
+git clone https://github.com/vinaycharlie01/argocd-mcp-go.git
+cd argocd-mcp-go
+go install github.com/go-task/task/v3/cmd/task@latest
+task build
+# binary is at dist/argocd-mcp-go (and symlinked/copied to dist/devops-mcp)
+```
 
 ## Tools
 

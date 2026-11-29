@@ -1,0 +1,54 @@
+version: 2
+
+project_name: argocd-mcp-go
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: argocd-mcp-go
+    main: ./cmd/server
+    binary: argocd-mcp-go
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w
+      - -X github.com/vinaycharlie01/argocd-mcp-go/pkg/version.Version={{.Version}}
+      - -X github.com/vinaycharlie01/argocd-mcp-go/pkg/version.Commit={{.Commit}}
+      - -X github.com/vinaycharlie01/argocd-mcp-go/pkg/version.BuildDate={{.Date}}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  sort: asc
+  filters:
+    exclude: ["^docs:", "^test:", "^ci:", "Merge pull request", "Merge branch"]
+
+brews:
+  - repository:
+      owner: vinaycharlie01
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Formula
+    homepage: "https://github.com/vinaycharlie01/argocd-mcp-go"
+    description: "Read-only Argo CD MCP server for AI assistants"
+    license: "MIT"
+    install: |
+      bin.install "argocd-mcp-go"
+      bin.install_symlink "argocd-mcp-go" => "devops-mcp"
+    test: |
+      assert_match "argocd-mcp-go", shell_output("#{bin}/argocd-mcp-go --help")
+
+release:
+  github:
+    owner: vinaycharlie01
+    name: argocd-mcp-go

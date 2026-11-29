@@ -21,8 +21,26 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "--version", "-v", "version":
+			fmt.Printf("argocd-mcp-go %s (commit: %s, built: %s)\n", version.Version, version.Commit, version.BuildDate)
+			return
+		case "--help", "-h", "help":
+			fmt.Println("argocd-mcp-go - Read-only Argo CD MCP server for AI assistants")
+			fmt.Println()
+			fmt.Println("Usage:")
+			fmt.Println("  argocd-mcp-go [flags]")
+			fmt.Println()
+			fmt.Println("Flags:")
+			fmt.Println("  -h, --help     Show help")
+			fmt.Println("  -v, --version  Show version")
+			return
+		}
+	}
+
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "devops-mcp:", err)
+		fmt.Fprintln(os.Stderr, "argocd-mcp-go:", err)
 		os.Exit(1)
 	}
 }
