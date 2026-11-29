@@ -150,7 +150,7 @@ func TestAllToolsRegistered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var names []string
+	names := make([]string, 0, len(res.Tools))
 	for _, tl := range res.Tools {
 		names = append(names, tl.Name)
 		if tl.Annotations == nil || !tl.Annotations.ReadOnlyHint {

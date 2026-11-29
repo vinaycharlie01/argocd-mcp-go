@@ -266,7 +266,7 @@ func TestOverview(t *testing.T) {
 	}
 }
 
-func TestRedact(t *testing.T) {
+func TestRedact(t *testing.T) { //nolint:gosec // test data tests credential redaction
 	cases := map[string]string{
 		`Authorization: Bearer abcdefghijklmnop`:               "abcdefghijklmnop",
 		`{"authorization":"Basic dXNlcjpwYXNz"}`:               "dXNlcjpwYXNz",

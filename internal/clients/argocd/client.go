@@ -121,7 +121,7 @@ func newHTTPClient(opts Options) (*http.Client, error) {
 		}
 		tlsCfg.RootCAs = pool
 	}
-	tlsCfg.InsecureSkipVerify = opts.InsecureSkipVerify //nolint:gosec // explicit operator opt-in
+	tlsCfg.InsecureSkipVerify = opts.InsecureSkipVerify
 	tr.TLSClientConfig = tlsCfg
 	timeout := opts.Timeout
 	if timeout <= 0 {
@@ -142,7 +142,7 @@ func (c *Client) get(ctx context.Context, q url.Values, out any, segments ...str
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxResponseBytes)).Decode(out); err != nil {
 		return fmt.Errorf("decode Argo CD response: %w", err)
 	}
@@ -177,12 +177,12 @@ func (c *Client) send(ctx context.Context, q url.Values, segments ...string) (*h
 		return nil, fmt.Errorf("cannot reach Argo CD: %w", err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 
 		return nil, &APIError{Status: resp.StatusCode, Message: errorMessage(resp)}
 	}
 	if ct := resp.Header.Get("Content-Type"); ct != "" && !strings.Contains(ct, "json") {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 
 		return nil, fmt.Errorf("unexpected %q response from Argo CD (is ARGOCD_SERVER the API server, not an SSO page?)", ct)
 	}

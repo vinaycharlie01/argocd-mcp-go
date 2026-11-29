@@ -36,3 +36,13 @@ linters:
       rules:
         - name: exported
           disabled: true
+    exhaustive:
+      default-signifies-exhaustive: true
+    nolintlint:
+      allow-unused: true
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - gosec
+          - prealloc

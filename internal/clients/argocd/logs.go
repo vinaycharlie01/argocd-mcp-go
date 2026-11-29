@@ -93,7 +93,7 @@ func (c *Client) GetLogs(ctx context.Context, ref AppRef, o LogOptions) (*LogRes
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	return readLogStream(resp.Body, maxBytes)
 }

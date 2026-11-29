@@ -102,6 +102,7 @@ func AnalyzeOverview(es []Entry, totalLines int) Overview {
 			o.Errors++
 		case LevelWarn:
 			o.Warnings++
+		case LevelDebug, LevelInfo, LevelUnknown:
 		}
 	}
 	for p, n := range byPod {
