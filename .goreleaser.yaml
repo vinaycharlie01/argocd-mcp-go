@@ -52,3 +52,6 @@ release:
   github:
     owner: vinaycharlie01
     name: argocd-mcp-go
+  # Re-running the release for an existing tag replaces its assets instead of
+  # failing with 422 already_exists.
+  replace_existing_artifacts: true
