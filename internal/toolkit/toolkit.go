@@ -119,6 +119,18 @@ func Text(field, v string, maxLen int) error {
 	return nil
 }
 
+// FirstError returns the first non-nil error, so a handler can run several
+// independent validations in one check: FirstError(Text(...), K8sName(...)).
+func FirstError(errs ...error) error {
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // Limit applies a default and validates 1..maxV.
 func Limit(field string, v, def, maxV int) (int, error) {
 	if v == 0 {

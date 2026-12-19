@@ -190,3 +190,23 @@ type Event struct {
 type eventList struct {
 	Items []Event `json:"items"`
 }
+
+// ResourceDiff is one managed resource as returned by /managed-resources.
+// The *State fields are JSON-encoded manifests; an empty string (or "null")
+// means the object does not exist on that side. Argo CD masks Secret data.
+type ResourceDiff struct {
+	Group               string `json:"group,omitempty"`
+	Kind                string `json:"kind"`
+	Namespace           string `json:"namespace,omitempty"`
+	Name                string `json:"name"`
+	TargetState         string `json:"targetState,omitempty"`
+	LiveState           string `json:"liveState,omitempty"`
+	NormalizedLiveState string `json:"normalizedLiveState,omitempty"`
+	PredictedLiveState  string `json:"predictedLiveState,omitempty"`
+	Hook                bool   `json:"hook,omitempty"`
+	Modified            bool   `json:"modified,omitempty"`
+}
+
+type managedResourcesResponse struct {
+	Items []ResourceDiff `json:"items"`
+}

@@ -294,3 +294,16 @@ func TestGetResource(t *testing.T) {
 		t.Errorf("empty group must be omitted: %s", q)
 	}
 }
+
+func TestGetManagedResources(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/applications/web/managed-resources" || r.URL.Query().Get("appNamespace") != "team" {
+			t.Errorf("request %s", r.URL)
+		}
+		jsonResp(w, `{"items":[{"kind":"Deployment","name":"web","targetState":"{}","liveState":"{}","modified":true}]}`)
+	})
+	items, err := c.GetManagedResources(context.Background(), AppRef{Name: "web", AppNamespace: "team"})
+	if err != nil || len(items) != 1 || !items[0].Modified || items[0].Kind != "Deployment" {
+		t.Fatalf("%v %+v", err, items)
+	}
+}

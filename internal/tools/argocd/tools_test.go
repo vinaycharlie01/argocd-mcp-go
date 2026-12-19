@@ -20,6 +20,14 @@ type fakeAPI struct {
 	events   []client.Event
 	logs     *client.LogResult
 	pods     map[string]map[string]any
+	managed  []client.ResourceDiff
+	projects []client.Project
+	clusters []client.Cluster
+	repos    []client.Repository
+	windows  *client.SyncWindowsResponse
+	revMeta  *client.RevisionMetadata
+	lastRev  client.RevisionQuery
+	refresh  bool
 	lastLogs client.LogOptions
 	err      error
 	calls    int
@@ -81,6 +89,46 @@ func (f *fakeAPI) GetResource(_ context.Context, r client.AppRef, q client.Resou
 	}
 
 	return p, nil
+}
+
+func (f *fakeAPI) GetManagedResources(_ context.Context, r client.AppRef) ([]client.ResourceDiff, error) {
+	f.calls++
+	f.lastRef = r
+
+	return f.managed, f.err
+}
+
+func (f *fakeAPI) ListProjects(context.Context) ([]client.Project, error) {
+	f.calls++
+
+	return f.projects, f.err
+}
+
+func (f *fakeAPI) ListClusters(context.Context) ([]client.Cluster, error) {
+	f.calls++
+
+	return f.clusters, f.err
+}
+
+func (f *fakeAPI) ListRepositories(_ context.Context, forceRefresh bool) ([]client.Repository, error) {
+	f.calls++
+	f.refresh = forceRefresh
+
+	return f.repos, f.err
+}
+
+func (f *fakeAPI) GetSyncWindows(_ context.Context, r client.AppRef) (*client.SyncWindowsResponse, error) {
+	f.calls++
+	f.lastRef = r
+
+	return f.windows, f.err
+}
+
+func (f *fakeAPI) GetRevisionMetadata(_ context.Context, r client.AppRef, q client.RevisionQuery) (*client.RevisionMetadata, error) {
+	f.calls++
+	f.lastRef, f.lastRev = r, q
+
+	return f.revMeta, f.err
 }
 
 func session(t *testing.T, api API) *mcp.ClientSession {
@@ -157,7 +205,7 @@ func TestAllToolsRegistered(t *testing.T) {
 			t.Errorf("%s must be read-only", tl.Name)
 		}
 	}
-	want := "argocd_analyze_pod_logs,argocd_get_application,argocd_get_application_events,argocd_get_application_history,argocd_get_application_manifests,argocd_get_application_resources,argocd_get_images,argocd_get_pod_logs,argocd_list_applications"
+	want := "argocd_analyze_pod_logs,argocd_get_application,argocd_get_application_diff,argocd_get_application_events,argocd_get_application_history,argocd_get_application_manifests,argocd_get_application_resources,argocd_get_images,argocd_get_pod_logs,argocd_get_revision_metadata,argocd_get_sync_windows,argocd_list_applications,argocd_list_clusters,argocd_list_projects,argocd_list_repositories"
 	if strings.Join(names, ",") != want {
 		t.Fatalf("tools = %v", names)
 	}
@@ -342,5 +390,26 @@ func TestPodLogsForbidden(t *testing.T) {
 	res := call(t, cs, "argocd_get_pod_logs", map[string]any{"name": "web", "podName": "p"}, nil)
 	if code := errorCode(t, res); code != toolkit.CodeForbidden || !strings.Contains(res.Content[0].(*mcp.TextContent).Text, "logs, get") {
 		t.Fatalf("%s %v", code, res.Content[0])
+	}
+}
+
+func TestCapped(t *testing.T) {
+	tests := []struct {
+		name  string
+		items []int
+		limit int
+		want  int
+	}{
+		{"nil becomes empty", nil, 5, 0},
+		{"under limit", []int{1, 2}, 5, 2},
+		{"over limit", []int{1, 2, 3}, 2, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := capped(tt.items, tt.limit)
+			if got == nil || len(got) != tt.want {
+				t.Errorf("capped() = %v (nil=%v), want len %d", got, got == nil, tt.want)
+			}
+		})
 	}
 }

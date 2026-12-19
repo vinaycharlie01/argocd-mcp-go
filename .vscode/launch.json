@@ -1,0 +1,52 @@
+{
+	// Debug configurations for argocd-mcp-go (needs the Go extension + Delve).
+	// The server speaks MCP JSON-RPC over stdio, so "Debug server" runs it in
+	// the integrated terminal where you can paste JSON-RPC requests on stdin.
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "Debug server (stdio)",
+			"type": "go",
+			"request": "launch",
+			"mode": "debug",
+			"program": "${workspaceFolder}/cmd/server",
+			"console": "integratedTerminal",
+			// "envFile": "${workspaceFolder}/.env",
+			"env": {
+				"LOG_LEVEL": "debug",
+				"LOG_FORMAT": "text"
+			}
+		},
+		{
+			"name": "Debug current test file's package",
+			"type": "go",
+			"request": "launch",
+			"mode": "test",
+			"program": "${fileDirname}",
+			"args": ["-test.v"]
+		},
+		{
+			"name": "Debug test under cursor",
+			"type": "go",
+			"request": "launch",
+			"mode": "test",
+			"program": "${fileDirname}",
+			"args": ["-test.v", "-test.run", "^${selectedText}$"]
+		},
+		{
+			"name": "Attach to running server process",
+			"type": "go",
+			"request": "attach",
+			"mode": "local",
+			"processId": "${command:pickGoProcess}"
+		},
+		{
+			"name": "Connect to headless Delve (:2345)",
+			"type": "go",
+			"request": "attach",
+			"mode": "remote",
+			"host": "127.0.0.1",
+			"port": 2345
+		}
+	]
+}
