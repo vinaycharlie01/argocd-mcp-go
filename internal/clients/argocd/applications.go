@@ -111,3 +111,14 @@ func (c *Client) ListEvents(ctx context.Context, ref AppRef, f EventFilter) ([]E
 
 	return list.Items, nil
 }
+
+// GetManagedResources returns the desired (Git) and live state of every
+// resource the application manages, as Argo CD uses them for its diff.
+func (c *Client) GetManagedResources(ctx context.Context, ref AppRef) ([]ResourceDiff, error) {
+	var resp managedResourcesResponse
+	if err := c.get(ctx, ref.query(), &resp, "applications", ref.Name, "managed-resources"); err != nil {
+		return nil, err
+	}
+
+	return resp.Items, nil
+}

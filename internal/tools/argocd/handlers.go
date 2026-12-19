@@ -51,13 +51,11 @@ func (t *Tools) listApplications(ctx context.Context, _ *mcp.CallToolRequest, in
 			return nil, listOutput{}, err
 		}
 	}
-	if err := toolkit.OptionalNamespace("appNamespace", in.AppNamespace); err != nil {
-		return nil, listOutput{}, err
-	}
-	if err := toolkit.Text("selector", in.Selector, 1024); err != nil {
-		return nil, listOutput{}, err
-	}
-	if err := toolkit.Text("search", in.Search, 253); err != nil {
+	if err := toolkit.FirstError(
+		toolkit.OptionalNamespace("appNamespace", in.AppNamespace),
+		toolkit.Text("selector", in.Selector, 1024),
+		toolkit.Text("search", in.Search, 253),
+	); err != nil {
 		return nil, listOutput{}, err
 	}
 
@@ -247,10 +245,10 @@ func (t *Tools) getResources(ctx context.Context, _ *mcp.CallToolRequest, in res
 	if err != nil {
 		return nil, resourcesOutput{}, err
 	}
-	if err := toolkit.Text("kind", in.Kind, 253); err != nil {
-		return nil, resourcesOutput{}, err
-	}
-	if err := toolkit.Text("health", in.Health, 64); err != nil {
+	if err := toolkit.FirstError(
+		toolkit.Text("kind", in.Kind, 253),
+		toolkit.Text("health", in.Health, 64),
+	); err != nil {
 		return nil, resourcesOutput{}, err
 	}
 	tree, err := t.api.GetResourceTree(ctx, ref)
@@ -340,14 +338,8 @@ func (t *Tools) getHistory(ctx context.Context, _ *mcp.CallToolRequest, in histo
 	}
 	h := append([]client.HistoryEntry(nil), a.Status.History...)
 	sort.Slice(h, func(i, j int) bool { return h[i].ID > h[j].ID })
-	out := historyOutput{Application: ref.Name, Total: len(h)}
-	if len(h) > limit {
-		h = h[:limit]
-	}
-	if h == nil {
-		h = []client.HistoryEntry{}
-	}
-	out.History, out.Count = h, len(h)
+	out := historyOutput{Application: ref.Name, Total: len(h), History: capped(h, limit)}
+	out.Count = len(out.History)
 
 	return nil, out, nil
 }
@@ -378,14 +370,14 @@ func (t *Tools) getManifests(ctx context.Context, _ *mcp.CallToolRequest, in man
 	if err != nil {
 		return nil, manifestsOutput{}, err
 	}
-	if err := toolkit.Text("revision", in.Revision, 255); err != nil {
+	if err := toolkit.FirstError(
+		toolkit.Text("revision", in.Revision, 255),
+		toolkit.Text("kind", in.Kind, 253),
+	); err != nil {
 		return nil, manifestsOutput{}, err
 	}
 	if strings.ContainsAny(in.Revision, " \t") {
 		return nil, manifestsOutput{}, toolkit.Invalid("revision must not contain whitespace")
-	}
-	if err := toolkit.Text("kind", in.Kind, 253); err != nil {
-		return nil, manifestsOutput{}, err
 	}
 	limit, err := toolkit.Limit("limit", in.Limit, 100, 500)
 	if err != nil {
@@ -444,13 +436,11 @@ func (t *Tools) getEvents(ctx context.Context, _ *mcp.CallToolRequest, in events
 	if err != nil {
 		return nil, eventsOutput{}, err
 	}
-	if err := toolkit.OptionalNamespace("resourceNamespace", in.ResourceNamespace); err != nil {
-		return nil, eventsOutput{}, err
-	}
-	if err := toolkit.OptionalK8sName("resourceName", in.ResourceName); err != nil {
-		return nil, eventsOutput{}, err
-	}
-	if err := toolkit.Text("resourceUID", in.ResourceUID, 64); err != nil {
+	if err := toolkit.FirstError(
+		toolkit.OptionalNamespace("resourceNamespace", in.ResourceNamespace),
+		toolkit.OptionalK8sName("resourceName", in.ResourceName),
+		toolkit.Text("resourceUID", in.ResourceUID, 64),
+	); err != nil {
 		return nil, eventsOutput{}, err
 	}
 	limit, err := toolkit.Limit("limit", in.Limit, 50, 500)
@@ -465,14 +455,8 @@ func (t *Tools) getEvents(ctx context.Context, _ *mcp.CallToolRequest, in events
 		return nil, eventsOutput{}, wrap(err)
 	}
 	sort.SliceStable(ev, func(i, j int) bool { return lastSeen(ev[i]) > lastSeen(ev[j]) })
-	out := eventsOutput{Application: ref.Name, Total: len(ev)}
-	if len(ev) > limit {
-		ev = ev[:limit]
-	}
-	if ev == nil {
-		ev = []client.Event{}
-	}
-	out.Events, out.Count = ev, len(ev)
+	out := eventsOutput{Application: ref.Name, Total: len(ev), Events: capped(ev, limit)}
+	out.Count = len(out.Events)
 
 	return nil, out, nil
 }

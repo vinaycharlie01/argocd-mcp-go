@@ -22,6 +22,12 @@ type API interface {
 	ListEvents(ctx context.Context, ref client.AppRef, f client.EventFilter) ([]client.Event, error)
 	GetLogs(ctx context.Context, ref client.AppRef, o client.LogOptions) (*client.LogResult, error)
 	GetResource(ctx context.Context, ref client.AppRef, r client.ResourceQuery) (map[string]any, error)
+	GetManagedResources(ctx context.Context, ref client.AppRef) ([]client.ResourceDiff, error)
+	ListProjects(ctx context.Context) ([]client.Project, error)
+	ListClusters(ctx context.Context) ([]client.Cluster, error)
+	ListRepositories(ctx context.Context, forceRefresh bool) ([]client.Repository, error)
+	GetSyncWindows(ctx context.Context, ref client.AppRef) (*client.SyncWindowsResponse, error)
+	GetRevisionMetadata(ctx context.Context, ref client.AppRef, r client.RevisionQuery) (*client.RevisionMetadata, error)
 }
 
 // Tools holds the dependencies of the Argo CD tools.
@@ -33,6 +39,19 @@ func New(api API) *Tools { return &Tools{api: api} }
 var readOnly = &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: ptr(true)}
 
 func ptr[T any](v T) *T { return &v }
+
+// capped returns at most limit items and never nil, so the JSON result shows
+// an empty list ([]) rather than null.
+func capped[T any](items []T, limit int) []T {
+	if len(items) > limit {
+		items = items[:limit]
+	}
+	if items == nil {
+		return []T{}
+	}
+
+	return items
+}
 
 // Register adds every Argo CD tool to s.
 func (t *Tools) Register(s *mcp.Server) {
@@ -98,6 +117,9 @@ func (t *Tools) Register(s *mcp.Server) {
 	}, t.getImages)
 
 	registerAnalyzeLogs(s, t)
+	registerDiff(s, t)
+	registerPlatform(s, t)
+	registerSyncInfo(s, t)
 }
 
 // appInput is embedded by every single-application tool.
@@ -108,13 +130,11 @@ type appInput struct {
 }
 
 func (in appInput) ref() (client.AppRef, error) {
-	if err := toolkit.K8sName("name", in.Name); err != nil {
-		return client.AppRef{}, err
-	}
-	if err := toolkit.OptionalNamespace("appNamespace", in.AppNamespace); err != nil {
-		return client.AppRef{}, err
-	}
-	if err := toolkit.OptionalK8sName("project", in.Project); err != nil {
+	if err := toolkit.FirstError(
+		toolkit.K8sName("name", in.Name),
+		toolkit.OptionalNamespace("appNamespace", in.AppNamespace),
+		toolkit.OptionalK8sName("project", in.Project),
+	); err != nil {
 		return client.AppRef{}, err
 	}
 

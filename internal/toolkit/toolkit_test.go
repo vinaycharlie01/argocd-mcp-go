@@ -44,3 +44,23 @@ func TestValidators(t *testing.T) {
 		t.Error("Limit max")
 	}
 }
+
+func TestFirstError(t *testing.T) {
+	first, second := Invalid("first"), Invalid("second")
+	tests := []struct {
+		name string
+		errs []error
+		want error
+	}{
+		{"none", nil, nil},
+		{"all nil", []error{nil, nil}, nil},
+		{"first non-nil wins", []error{nil, first, second}, first},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := FirstError(tt.errs...); got != tt.want {
+				t.Errorf("FirstError() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

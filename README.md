@@ -55,9 +55,15 @@ task build
 | `argocd_get_application_resources` | `GET …/{name}/resource-tree` | Live resources (Deployments, ReplicaSets, Pods, …) with health, sync status and parents. Filters: `kind`, `health` |
 | `argocd_get_application_history` | `status.history` | Deployment history, newest first (ID, revision, time, initiator) |
 | `argocd_get_application_manifests` | `GET …/{name}/manifests` | Rendered target manifests, optionally at a `revision`. **Secret data is masked by Argo CD.** Capped at 1 MB |
+| `argocd_get_application_diff` | `GET …/{name}/managed-resources` | **Why an app is OutOfSync**: per resource, `missing` / `extra` / `modified` / `in_sync`, with field-level changes (`path`, `op` add/remove/replace, `live`, `desired`). Honors `ignoreDifferences`; ignores `status` and server-managed metadata. Filters: `kind`, `namespace`, `resourceName`, `includeInSync` |
 | `argocd_get_application_events` | `GET …/{name}/events` | Kubernetes events, newest first, for the app or one resource |
 | `argocd_get_pod_logs` | `GET …/{name}/logs` | Container logs for one **pod** (`podName`) or a whole **workload** (`kind` + `resourceName`, all pods). Supports `tailLines`, `sinceSeconds`, `container`, `previous`, `filter`. Capped at 1 MB |
 | `argocd_get_images` | `…/resource-tree` + `…/resource` (Pods) + `…/manifests` | Images per workload and container: **desired** (Git), **running tag and registry digest** (with pod names), mixed-rollout and drift flags. Optional `expected` images give a verdict (see below) |
+| `argocd_get_sync_windows` | `GET …/{name}/syncwindows` | **Can it sync now?** `canSync` (manual), `automatedSyncAllowed`, active and assigned windows (allow/deny, schedule, duration, time zone) and a plain-English summary |
+| `argocd_get_revision_metadata` | `GET …/{name}/revisions/{rev}/metadata` | The commit behind a deployment: author, date, message, tags, GPG signature. Defaults to the synced revision; or pass `historyId` or a commit SHA. `sourceIndex` for multi-source apps. Git sources only |
+| `argocd_list_projects` | `GET /api/v1/projects` | Projects with source repos, destinations, allowed/denied resource kinds, sync windows and roles (policies and groups; **JWT tokens are never returned**). Filter: `search` |
+| `argocd_list_clusters` | `GET /api/v1/clusters` | Clusters with connection status and message, Kubernetes version, app and resource counts, plus a count per status. **Credentials are never decoded.** Filters: `search`, `connectionStatus` |
+| `argocd_list_repositories` | `GET /api/v1/repositories` | Git/Helm/OCI repositories with connection status and message. **Credentials are never decoded.** `refresh=true` re-checks connections. Filters: `search`, `type`, `project`, `connectionStatus` |
 
 ## Verifying the deployed image (`argocd_get_images`)
 
@@ -80,7 +86,7 @@ Pass `expected` images, for example the output of `jenkins_get_build_images` fro
 
 Image names are normalized before comparing (`nginx` = `docker.io/library/nginx`). Pod lookups are capped by `maxPods` (default 30).
 
-All tools are read-only. **No Kubernetes cluster access is needed.** Argo CD fetches events and logs on your behalf. Pod logs need the Argo CD RBAC permission `logs, get`.
+All tools are read-only. **No Kubernetes cluster access is needed.** Argo CD fetches events and logs on your behalf. Pod logs need the Argo CD RBAC permission `logs, get`. The platform tools need `projects, get`, `clusters, get` and `repositories, get` respectively.
 
 ## Log analysis (`argocd_analyze_pod_logs`)
 
